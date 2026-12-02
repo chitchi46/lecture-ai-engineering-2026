@@ -77,8 +77,8 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1（済）。発展2 は 2-1 まで済み、2-2 は未実施（ちちゃの判断で見送り）
-- やったこと：Codespaces の代わりに、AI（Grok Bot）が作業用のマシン上で演習 STEP 1〜5 を実行した（AWS CLI v2・Terraform 1.17.3 を導入し、`lec07` ブランチで作業）。画面へのログイン・新しいパスワードの設定・質問の送信は、別の AI エージェントが同じ画面で行った。続けて、実装として `model_id` を 1 か所だけ変更して再デプロイし、元に戻した。続けて発展1として、Lambda の LLM の接続先を Gemini API（`gemini-3.5-flash-lite`）に変えて動作を確かめ、元に戻した。リソースと Secrets Manager のシークレットは片付けずに残している（「片付け」欄を参照）。
+- どこまで進んだか：基礎 / 実装 / 発展1（済）。発展2 は 2-1 まで済み、2-2 は未実施（ちちゃの判断で見送り）。片付けも済
+- やったこと：Codespaces の代わりに、AI（Grok Bot）が作業用のマシン上で演習 STEP 1〜5 を実行した（AWS CLI v2・Terraform 1.17.3 を導入し、`lec07` ブランチで作業）。画面へのログイン・新しいパスワードの設定・質問の送信は、別の AI エージェントが同じ画面で行った。続けて、実装として `model_id` を 1 か所だけ変更して再デプロイし、元に戻した。続けて発展1として、Lambda の LLM の接続先を Gemini API（`gemini-3.5-flash-lite`）に変えて動作を確かめ、元に戻した。発展2 の 2-1 まで進めたあと、AWS のリソースと Secrets Manager のシークレットを片付けた（「片付け」欄を参照）。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
   - 動作：画面から「AWSのLambdaを一文で説明して」を送り、回答が返った（ログは「演習」欄）。使ったモデルは `us.amazon.nova-lite-v1:0`、入力 9・出力 46 トークン（合計 55）、`stopReason` は `end_turn`、`Duration` 774.98 ms、メモリは 128 MB 中 90 MB を使用。
   - 公開範囲：画面の URL（CloudFront）はログインなしでも HTTP 200 で取得できる（画面ファイルは公開）。ログインなしで API（POST）を呼ぶと 401（API Gateway の Cognito authorizer が止め、Lambda は呼ばれない）。S3 バケットへの直接アクセスは 403（CloudFront からのみ許可）。Cognito は管理者作成のユーザーのみ（`AllowAdminCreateUserOnly = true`）で、サインアップはできない。ログインできるのは `allowed_emails` の 1 件だけ。
@@ -90,7 +90,7 @@
     - `us.` の推論プロファイル（クロスリージョン）の単価が上の in-region の単価と同じかは、料金ページで確認できていない（推測：同額か割増）。
     - Lambda（128 MB、約 0.4〜3 秒）・API Gateway・CloudFront・S3・CloudWatch Logs・Cognito の料金は、今回は単価を確認していないので試算に入れていない（推測：小規模なら推論より小さい。無料枠の条件も未確認）。確認先：https://aws.amazon.com/lambda/pricing/ 、https://aws.amazon.com/api-gateway/pricing/ 、https://aws.amazon.com/cloudfront/pricing/ 。
 - AI ツールを使った箇所と、自分で確かめた範囲：環境の準備・コマンドの実行・plan の確認・apply・ログの取得・この answer.md の下書きは AI（Grok Bot）が行った。画面へのログインと質問の送信は別の AI エージェントが行った。ちちゃ本人が自分で確かめた範囲は、本人の確認後にここへ追記する（現時点では記入しない）。
-- 気づき・疑問：発展2 の 2-2 は、ちちゃの判断で見送った（未実施）。続ける場合は片付けを後に回す（「片付け」欄）。発展1 は実施して元に戻した（詳細は「発展1 の記録」欄）。この PR に入れたコードの変更は発展2 の 2-1 のもの（`lambda.tf`・`api_gateway.tf`・`variables.tf`・`outputs.tf`・`lambda_alias.tf`）だけで、発展1 のコード（`index.py` と `lambda.tf` の変更）は、発展2 の差分と両立しないため PR には入れていない。
+- 気づき・疑問：発展2 の 2-2 は、ちちゃの判断で見送った（未実施）。片付けは済んだ（「片付け」欄）。発展1 は実施して元に戻した（詳細は「発展1 の記録」欄）。この PR に入れたコードの変更は発展2 の 2-1 のもの（`lambda.tf`・`api_gateway.tf`・`variables.tf`・`outputs.tf`・`lambda_alias.tf`）だけで、発展1 のコード（`index.py` と `lambda.tf` の変更）は、発展2 の差分と両立しないため PR には入れていない。
 
 ### 実装 の記録
 
@@ -129,7 +129,7 @@
   - 会話の履歴を付けた 2 回目の質問（「それをもっと短く」）も 200 で、履歴を踏まえた短い回答が返った。
   - 参考：Nova Lite の同じ質問のウォームの `Duration` は 0.62〜0.88 秒、Gemini は 0.51〜1.01 秒（件数が少なく、比較はできない）。
   - 注意：Gemini API の無料枠では、送った内容が Google のサービスの改善に使われることがある（problem.md の注意）。確認に使った質問は、個人情報を含まないものだけ。
-- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：problem.md の手順どおり、`index.py` と `lambda.tf` を `git restore` で戻し、`terraform.tfvars` の `model_id` を `"us.amazon.nova-lite-v1:0"` に書き直した。`terraform plan` は `Plan: 0 to add, 1 to change, 1 to destroy.`（`aws_iam_role_policy.chat_lambda_gemini_secret` の削除と、`aws_lambda_function.chat` の更新だけ）。apply は `Apply complete! Resources: 0 added, 1 changed, 1 destroyed.`。戻したあとの Lambda 直接呼び出しは 200 で、ログの `Using model:` は `us.amazon.nova-lite-v1:0`。その後の `terraform plan` は `No changes.` だった。Secrets Manager のシークレット `simplechat/gemini-api-key` は残してある（Terraform の管理外のため。片付けで削除する）。発展1 のコード（`index.py` と `lambda.tf` の変更）は、発展2 の `lambda.tf` の変更と両立しないため、この PR には入れていない（元に戻したので、PR の `index.py` は変更なし）。
+- 元に戻した結果（発展2 に進む場合。plan の最後の行と、ログの `Using model:`）：problem.md の手順どおり、`index.py` と `lambda.tf` を `git restore` で戻し、`terraform.tfvars` の `model_id` を `"us.amazon.nova-lite-v1:0"` に書き直した。`terraform plan` は `Plan: 0 to add, 1 to change, 1 to destroy.`（`aws_iam_role_policy.chat_lambda_gemini_secret` の削除と、`aws_lambda_function.chat` の更新だけ）。apply は `Apply complete! Resources: 0 added, 1 changed, 1 destroyed.`。戻したあとの Lambda 直接呼び出しは 200 で、ログの `Using model:` は `us.amazon.nova-lite-v1:0`。その後の `terraform plan` は `No changes.` だった。Secrets Manager のシークレット `simplechat/gemini-api-key` は Terraform の管理外のため、そのときは残してあった（のちの片付けで削除した。「片付け」欄を参照）。発展1 のコード（`index.py` と `lambda.tf` の変更）は、発展2 の `lambda.tf` の変更と両立しないため、この PR には入れていない（元に戻したので、PR の `index.py` は変更なし）。
 
 ### 発展2 の記録
 
@@ -169,6 +169,9 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：後で行う（予定の時期：未定。発展2 を行うかを決めてから片付ける。それまで AWS のリソースの料金はかかり続ける。発展1 で作った Secrets Manager のシークレット `simplechat/gemini-api-key` は `terraform destroy` では消えないので、片付けのときに `aws secretsmanager delete-secret --secret-id simplechat/gemini-api-key --force-delete-without-recovery` で別に削除する。保存している間は 1 件あたり月 0.40 ドル（出典：problem.md の発展1 の手順 4））
-- `terraform destroy` の最後の行：未実施
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：未実施
+- 片付けの状況：済（2026-12-03 00:41〜00:46 JST。ちちゃが片付けを承認したあとに実施）
+- `terraform destroy` の最後の行：`terraform plan -destroy -out=destroy.tfplan` で `Plan: 0 to add, 0 to change, 37 to destroy.`（37 = 演習の 36 + 発展2 のエイリアス `aws_lambda_alias.live`）を保存して読み、対象が simplechat のリソース（API Gateway・CloudFront・Cognito・Lambda・IAM ロール・S3 の画面用バケットとファイル・CloudWatch Logs のロググループ）だけで、ほかのものを含まないことを確かめた。保存した plan だけを `terraform apply destroy.tfplan` で適用（`-auto-approve`・`terraform state` のコマンド・`force-unlock` は使っていない）。最後の行：`Apply complete! Resources: 0 added, 0 changed, 37 destroyed.`（所要は約 3 分）。
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：`state に管理中のリソースはありません。`、`Versions: 39 件を削除しました。`、`DeleteMarkers: 26 件を削除しました。`、`バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました。`
+- 発展1 のシークレット：`aws secretsmanager delete-secret --secret-id simplechat/gemini-api-key --force-delete-without-recovery` を実行した。実行直後は `list-secrets --include-planned-deletion` に名前が残って見えたが、約 15 秒後には空になり、`describe-secret` は `ResourceNotFoundException` を返した。
+- 残っていないことの確認（AWS CLI の一覧、us-east-1。2026-12-03 00:47 JST）：`lambda list-functions`・`apigateway get-rest-apis`・`cognito-idp list-user-pools`・`s3api list-buckets`・`logs describe-log-groups`・`secretsmanager list-secrets`（削除予定を含む）はいずれも空。`cloudfront list-distributions` と `cloudfront list-origin-access-controls` は項目なし。`iam list-roles` で名前に simplechat を含むロールもなし。ロググループ `/aws/lambda/simplechat-chat` も `terraform destroy` で消えていた。
+- 片付けのあと：`terraform.tfvars` などのローカルの設定ファイルはボックスに残っているが、AWS 上のリソースはない。AWS を使う操作はこれで終わりにした。
